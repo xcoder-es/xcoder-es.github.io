@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>carlos@xcoder-es — interactive</title>
+<meta name="description" content="Carlos Pinto — CTO who still ships code. An interactive terminal.">
+<style>
+:root{--bg:#0D1117;--panel:#0b0f14;--line:#30363D;--fg:#C9D1D9;--dim:#6E7681;--acc:#00FF9C;--alt:#FFB000;--err:#FF5F56}
+body.amber{--acc:#FFB000;--alt:#00FF9C}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:15px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+#fx{position:fixed;inset:0;z-index:0;opacity:.18;pointer-events:none}
+.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:24px;display:grid;grid-template-columns:1fr 300px;gap:20px;height:100%}
+@media(max-width:900px){.wrap{grid-template-columns:1fr;height:auto}aside{order:-1}}
+.win{background:rgba(11,15,20,.92);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;min-height:0;box-shadow:0 0 0 1px #000,0 30px 80px -30px color-mix(in srgb,var(--acc) 35%,transparent)}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);color:var(--dim);font-size:13px}
+.dot{width:12px;height:12px;border-radius:50%}.bar span:last-child{margin-left:auto}
+#term{flex:1;overflow-y:auto;padding:16px 18px;min-height:60vh;cursor:text}
+.l{white-space:pre-wrap;word-break:break-word}.p{color:var(--acc)}.a{color:var(--alt)}.d{color:var(--dim)}.e{color:var(--err)}.b{font-weight:700}
+a{color:var(--acc)}a:hover{background:var(--acc);color:var(--bg)}
+#in{display:flex}#in input{flex:1;background:none;border:0;outline:0;color:var(--fg);font:inherit;caret-color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-top:1px solid var(--line)}
+.chips button{background:none;border:1px solid var(--line);color:var(--fg);font:inherit;font-size:12px;padding:3px 9px;border-radius:999px;cursor:pointer}
+.chips button:hover{border-color:var(--acc);color:var(--acc)}
+aside{display:flex;flex-direction:column;gap:20px;min-height:0}
+aside .win{padding:0}aside .in{padding:12px 14px;font-size:13px}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px}.kpi div{border:1px solid var(--line);border-radius:8px;padding:8px 10px}.kpi b{display:block;font-size:22px;color:var(--acc)}.kpi small{color:var(--dim)}
+#feed{list-style:none;margin:0;padding:0;max-height:38vh;overflow:auto}#feed li{padding:6px 0;border-bottom:1px dashed var(--line)}#feed li:last-child{border:0}
+.bar2{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:3px 0 8px}.bar2 i{display:block;height:100%;background:var(--acc)}
+.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:6px;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.card{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:6px 0;display:block}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div class="wrap">
+  <section class="win" aria-label="Interactive terminal">
+    <div class="bar"><i class="dot" style="background:#FF5F56"></i><i class="dot" style="background:#FFBD2E"></i><i class="dot" style="background:#27C93F"></i><span>carlos@xcoder-es: ~</span><span>tab ⇥ completes · ↑ history</span></div>
+    <div id="term" role="log" aria-live="polite"></div>
+    <div class="chips" id="chips"></div>
+  </section>
+  <aside>
+    <div class="win"><div class="bar"><span><span class="live"></span>live · github</span><span id="upd"></span></div>
+      <div class="in"><div class="kpi" id="kpi"></div><div id="langs" style="margin-top:12px"></div></div></div>
+    <div class="win" style="flex:1;min-height:0"><div class="bar"><span>$ tail -f activity</span></div>
+      <div class="in"><ul id="feed"><li class="d">connecting…</li></ul></div></div>
+  </aside>
+</div>
+<script>
+const U='xcoder-es';
+// ---- Content: edit here ----
+const DATA={
+ voomverse:[
+  {n:'FirstLook',d:'Product + platform from zero. Astro/React design system (Quiet Lens), NestJS, Postgres, OpenFGA authorization, AWS IaC, signed releases.'},
+  // add more Voomverse products here: {n:'Name', d:'what it is + what you built', url:'optional'}
+ ],
+ projects:[
+  {n:'nomos',t:'open source',d:'Governance for autonomous agents: Neural Parliament, Ulysses Contracts, Identity Layer. Python reference impl + Lean 4 protocol proofs.',url:'https://github.com/Nomos-N4s/nomos'},
+  {n:'apivo',t:'fractional CTO',d:'Independent services that launch on their own and snap into one ecosystem.'},
+  {n:'infinitary-apps',t:'side project',d:'Your own AI studio with a crew of agents. Desktop app + iPhone/iPad companion.',url:'https://github.com/xcoder-es/infinitary-apps'},
+ ],
+ career:[
+  ['2026–now','CTO','Voomverse, S.L.'],['2026–now','Fractional CTO','Apivo'],
+  ['2022–2026','Senior AI Architect','Datacom / Datapay','AI rollout to 7,000 people · RAG assistant → +27% ARR'],
+  ['2019–2021','Founding CTO','Neurona','acquired, eight figures'],
+  ['2017–2019','Senior Lead, Service Eng.','Hitachi Vantara'],
+  ['2012–2016','Senior Staff SWE','Google','ML · RecSys · Responsible AI · GCP · 100M+ users'],
+  ['2013','Database Engineer','NASA'],['2010–2012','Principal SDE → Senior SDM','Amazon','ML & speech, tech behind Alexa'],
+ ],
+ stack:{lang:'Python · TypeScript · Rust · Go · Lean 4 · SQL',ai:'PyTorch · Azure OpenAI · RAG · agents · evals & guardrails · MLOps',infra:'AWS · Azure · GCP · Kubernetes · Docker · Temporal · GitHub Actions',product:'React · Astro · Node · NestJS · PostgreSQL · Neo4j · BigQuery',trust:'OpenFGA · Entra ID · responsible-AI governance · regulated fintech'},
+};
+// ---- Terminal ----
+const T=document.getElementById('term'),esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const out=(h,c='')=>{const d=document.createElement('div');d.className='l '+c;d.innerHTML=h;T.appendChild(d);T.scrollTop=T.scrollHeight;return d};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let gh=null;
+const C={
+ help:()=>out(Object.entries(HELP).map(([k,v])=>`  <span class="p">${k.padEnd(12)}</span><span class="d">${v}</span>`).join('\n')),
+ whoami:()=>out(`<span class="p b">Carlos Pinto</span> — CTO who still ships code.\nCTO @ <span class="a">Voomverse</span> · Fractional CTO @ <span class="a">Apivo</span> · Madrid\n15+ years: Amazon · Google · NASA · Hitachi Vantara · Neurona (acquired).\n<span class="d">Belief: autonomous AI needs constitutions, not just guardrails.</span>`),
+ ls:()=>{out(`<span class="a">voomverse/</span>  `+DATA.projects.map(p=>`<span class="p">${p.n}</span>`).join('  ')+`\n<span class="d">try: open nomos · voomverse</span>`)},
+ voomverse:()=>{out(`<span class="a b">Voomverse, S.L.</span> <span class="d">— CTO, 2026–now · private company work</span>`);DATA.voomverse.forEach(p=>out(`<div class="card"><span class="p b">${p.n}</span>\n${esc(p.d)}${p.url?`\n<a href="${p.url}" target="_blank" rel="noopener">${p.url}</a>`:''}</div>`))},
+ open:a=>{const p=DATA.projects.find(x=>x.n===a)||(a==='voomverse'&&{n:'voomverse'});if(!a)return out('usage: open &lt;project&gt;','d');if(a==='voomverse')return C.voomverse();if(!p)return out(`open: ${esc(a)}: no such project`,'e');out(`<div class="card"><span class="p b">${p.n}</span> <span class="d">${p.t}</span>\n${esc(p.d)}${p.url?`\n<a href="${p.url}" target="_blank" rel="noopener">→ ${p.url}</a>`:''}</div>`)},
+ career:()=>out(DATA.career.map(r=>`<span class="a">${r[0].padEnd(10)}</span> ${r[1].padEnd(27)} <span class="p">${r[2]}</span>${r[3]?`\n${' '.repeat(11)}<span class="d"># ${r[3]}</span>`:''}`).join('\n')+`\n\n<span class="d">certs: Azure Solutions Architect Expert · NVIDIA Inception · AI2030 Global Fellow</span>`),
+ stack:()=>out(Object.entries(DATA.stack).map(([k,v])=>`<span class="a">${k.padEnd(8)}</span> ${v}`).join('\n')),
+ stats:async()=>{const s=await stats();if(!s)return out('stats: GitHub API rate-limited, try again in a minute','e');out(`<span class="p">public repos</span>  ${s.user.public_repos}\n<span class="p">followers</span>     ${s.user.followers}\n<span class="p">recent pushes</span> ${s.pushes} <span class="d">(last 90 events)</span>\n<span class="p">top languages</span> ${s.langs.slice(0,5).map(l=>l[0]).join(' · ')}\n\n<img src="https://streak-stats.demolab.com?user=${U}&background=0D1117&border=30363D&stroke=30363D&ring=00FF9C&fire=FFB000&currStreakNum=00FF9C&sideNums=C9D1D9&currStreakLabel=00FF9C&sideLabels=FFB000&dates=6E7681&border_radius=10" style="max-width:100%" alt="Live contribution streak">\n<span class="d">most work lives in private company repos — public numbers are the tip of the iceberg</span>`)},
+ nomos:()=>C.open('nomos'),
+ contact:()=>out(`<a href="mailto:capintobe@gmail.com">capintobe@gmail.com</a>\n<a href="https://www.linkedin.com/in/carlosalfredopinto" target="_blank" rel="noopener">linkedin.com/in/carlosalfredopinto</a>\n<a href="https://github.com/${U}" target="_blank" rel="noopener">github.com/${U}</a>\n<span class="d">open to collaborations & good conversations · not looking for a new role</span>`),
+ theme:()=>{document.body.classList.toggle('amber');out('theme switched','d')},
+ matrix:()=>{fxBoost=!fxBoost;out(fxBoost?'wake up, neo…':'back to normal','p')},
+ clear:()=>{T.innerHTML=''},
+ sudo:a=>out(a==='hire-me'?'Nice try. Not looking for a role — but <a href="mailto:capintobe@gmail.com">hard problems</a> are welcome.':`sudo: permission denied. strong opinions, loosely coupled.`,a==='hire-me'?'':'e'),
+};
+const HELP={whoami:'who is this',ls:'what I’m building',voomverse:'my work at Voomverse','open <name>':'details on a project',career:'git log of my career',stack:'tools I reach for',stats:'live GitHub numbers',contact:'say hello',theme:'toggle green / amber',clear:'clear the screen'};
+const NAMES=[...Object.keys(C),...DATA.projects.map(p=>'open '+p.n),'open voomverse','sudo hire-me'];
+const hist=[];let hi=0;
+function prompt(){const d=out(`<span class="p">❯ </span>`);d.id='in';const i=document.createElement('input');i.setAttribute('aria-label','command');i.autocomplete='off';i.spellcheck=false;d.appendChild(i);i.focus();
+ i.onkeydown=async e=>{if(e.key==='Enter'){const v=i.value.trim();d.removeAttribute('id');d.innerHTML=`<span class="p">❯ </span>${esc(v)}`;if(v){hist.push(v);hi=hist.length}await run(v);prompt()}
+ else if(e.key==='ArrowUp'){if(hi>0)i.value=hist[--hi];e.preventDefault()}else if(e.key==='ArrowDown'){i.value=hi<hist.length-1?hist[++hi]:(hi=hist.length,'')}
+ else if(e.key==='Tab'){e.preventDefault();const m=NAMES.filter(n=>n.startsWith(i.value));if(m.length===1)i.value=m[0]+' ';else if(m.length)out(m.join('  '),'d')}else if(e.key==='l'&&e.ctrlKey){e.preventDefault();C.clear();prompt()}}}
+async function run(v){if(!v)return;const[c,...a]=v.split(/\s+/);const f=C[c.toLowerCase()];if(!f)return out(`command not found: ${esc(c)} — try <span class="p">help</span>`,'e');await f(a.join(' '))}
+async function typeCmd(v){const cur=document.querySelector('#in input');if(!cur)return;for(const ch of v){cur.value+=ch;await sleep(35)}cur.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))}
+T.onclick=()=>{if(!getSelection().toString())document.querySelector('#in input')?.focus()};
+const chips=document.getElementById('chips');['whoami','ls','voomverse','open nomos','career','stats','contact','theme'].forEach(c=>{const b=document.createElement('button');b.textContent=c;b.onclick=()=>typeCmd(c);chips.appendChild(b)});
+// ---- Live GitHub ----
+async function stats(){if(gh)return gh;try{const j=u=>fetch('https://api.github.com/'+u).then(r=>{if(!r.ok)throw 0;return r.json()});
+ const[user,repos,ev]=await Promise.all([j('users/'+U),j(`users/${U}/repos?per_page=100&sort=pushed`),j(`users/${U}/events/public?per_page=90`)]);
+ const lc={};repos.forEach(r=>r.language&&(lc[r.language]=(lc[r.language]||0)+1));
+ return gh={user,repos,ev,pushes:ev.filter(e=>e.type==='PushEvent').length,langs:Object.entries(lc).sort((a,b)=>b[1]-a[1])}}catch{return null}}
+const ago=t=>{const s=(Date.now()-new Date(t))/1e3;return s<3600?Math.round(s/60)+'m':s<86400?Math.round(s/3600)+'h':Math.round(s/86400)+'d'};
+const desc=e=>{const r=`<a href="https://github.com/${e.repo.name}" target="_blank" rel="noopener">${esc(e.repo.name.replace(U+'/',''))}</a>`;switch(e.type){case'PushEvent':return`pushed ${e.payload.size??''} commit${e.payload.size===1?'':'s'} → ${r}`;case'PullRequestEvent':return`${e.payload.action} PR in ${r}`;case'CreateEvent':return`created ${e.payload.ref_type} in ${r}`;case'WatchEvent':return`starred ${r}`;case'IssuesEvent':return`${e.payload.action} issue in ${r}`;case'ReleaseEvent':return`released ${r}`;case'ForkEvent':return`forked ${r}`;default:return`${e.type.replace('Event','').toLowerCase()} · ${r}`}};
+async function sidebar(){gh=null;const s=await stats();const K=document.getElementById('kpi');
+ if(!s){K.innerHTML='<span class="d">GitHub API is resting. Retry soon.</span>';document.getElementById('feed').innerHTML='<li class="d">offline, will retry</li>';return}
+ K.innerHTML=[[s.user.public_repos,'public repos'],[s.user.followers,'followers'],[s.pushes,'recent pushes'],[new Date(s.user.created_at).getFullYear(),'on GitHub since']].map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join('');
+ const tot=s.langs.reduce((a,b)=>a+b[1],0);document.getElementById('langs').innerHTML=s.langs.slice(0,4).map(([n,c])=>`${n} <span class="d">${Math.round(c/tot*100)}%</span><div class="bar2"><i style="width:${c/tot*100}%"></i></div>`).join('');
+ document.getElementById('feed').innerHTML=s.ev.slice(0,20).map(e=>`<li>${desc(e)} <span class="d">· ${ago(e.created_at)}</span></li>`).join('')||'<li class="d">no public activity yet</li>';
+ document.getElementById('upd').textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}
+sidebar();setInterval(sidebar,5*60e3);
+// ---- Background: drifting code rain ----
+const cv=document.getElementById('fx'),x=cv.getContext('2d');let cols,drops,fxBoost=false;
+const rs=()=>{cv.width=innerWidth;cv.height=innerHeight;cols=Math.floor(cv.width/16);drops=Array(cols).fill(0).map(()=>Math.random()*-50)};rs();addEventListener('resize',rs);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function draw(){x.fillStyle='rgba(13,17,23,.12)';x.fillRect(0,0,cv.width,cv.height);x.fillStyle=getComputedStyle(document.body).getPropertyValue('--acc');x.font='14px monospace';
+ cv.style.opacity=fxBoost?.6:.18;drops.forEach((y,i)=>{x.fillText('01λ∀∃⊢→{}<>'[Math.random()*11|0],i*16,y*16);drops[i]=y*16>cv.height&&Math.random()>.975?0:y+(fxBoost?1:.35)});if(!reduce)setTimeout(()=>requestAnimationFrame(draw),50)})();
+// ---- Boot ----
+(async()=>{for(const [h,c] of [['booting xcoder-os v15.0 …','d'],['loading: amazon · google · nasa · neurona → acquired','d'],['<span class="p">✔</span> ready. type <span class="p">help</span>, or tap a command below.','']]){out(h,c);await sleep(reduce?0:260)}prompt();await sleep(500);typeCmd('whoami')})();
+</script>
+</body>
+</html>
