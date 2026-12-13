@@ -53,6 +53,11 @@ const U='xcoder-es';
 const DATA={
  voomverse:[
   {n:'FirstLook',d:'Product + platform from zero. Astro/React design system (Quiet Lens), NestJS, Postgres, OpenFGA authorization, AWS IaC, signed releases.'},
+  {n:'Voom Platform'},
+  {n:'Voom Hub'},
+  {n:'Voom Shop'},
+  {n:'Voom ERP'},
+  {n:'Voom Registry'},
   // add more Voomverse products here: {n:'Name', d:'what it is + what you built', url:'optional'}
  ],
  projects:[
@@ -78,8 +83,8 @@ let gh=null;
 const C={
  help:()=>out(Object.entries(HELP).map(([k,v])=>`  <span class="p">${k.padEnd(12)}</span><span class="d">${v}</span>`).join('\n')),
  whoami:()=>out(`<span class="p b">Carlos Pinto</span> — CTO who still ships code.\nCTO @ <span class="a">Voomverse</span> · Fractional CTO @ <span class="a">Apivo</span> · Madrid\n15+ years: Amazon · Google · NASA · Hitachi Vantara · Neurona (acquired).\n<span class="d">Belief: autonomous AI needs constitutions, not just guardrails.</span>`),
- ls:()=>{out(`<span class="a">voomverse/</span>  `+DATA.projects.map(p=>`<span class="p">${p.n}</span>`).join('  ')+`\n<span class="d">try: open nomos · voomverse</span>`)},
- voomverse:()=>{out(`<span class="a b">Voomverse, S.L.</span> <span class="d">— CTO, 2026–now · private company work</span>`);DATA.voomverse.forEach(p=>out(`<div class="card"><span class="p b">${p.n}</span>\n${esc(p.d)}${p.url?`\n<a href="${p.url}" target="_blank" rel="noopener">${p.url}</a>`:''}</div>`))},
+ ls:()=>{out(`<span class="a">voomverse/</span> <span class="d">(${DATA.voomverse.map(p=>p.n.replace('Voom ','')).join(' · ')})</span>\n`+DATA.projects.map(p=>`<span class="p">${p.n}</span>`).join('  ')+`\n<span class="d">try: open nomos · voomverse</span>`)},
+ voomverse:()=>{out(`<span class="a b">Voomverse, S.L.</span> <span class="d">— CTO, 2026–now · private company work</span>`);out(`<span class="d">${DATA.voomverse.length} products in one ecosystem — architected and built under my lead</span>`);DATA.voomverse.forEach(p=>out(`<div class="card"><span class="p b">${p.n}</span>${p.d?'\n'+esc(p.d):''}${p.url?`\n<a href="${p.url}" target="_blank" rel="noopener">${p.url}</a>`:''}</div>`))},
  open:a=>{const p=DATA.projects.find(x=>x.n===a)||(a==='voomverse'&&{n:'voomverse'});if(!a)return out('usage: open &lt;project&gt;','d');if(a==='voomverse')return C.voomverse();if(!p)return out(`open: ${esc(a)}: no such project`,'e');out(`<div class="card"><span class="p b">${p.n}</span> <span class="d">${p.t}</span>\n${esc(p.d)}${p.url?`\n<a href="${p.url}" target="_blank" rel="noopener">→ ${p.url}</a>`:''}</div>`)},
  career:()=>out(DATA.career.map(r=>`<span class="a">${r[0].padEnd(10)}</span> ${r[1].padEnd(27)} <span class="p">${r[2]}</span>${r[3]?`\n${' '.repeat(11)}<span class="d"># ${r[3]}</span>`:''}`).join('\n')+`\n\n<span class="d">certs: Azure Solutions Architect Expert · NVIDIA Inception · AI2030 Global Fellow</span>`),
  stack:()=>out(Object.entries(DATA.stack).map(([k,v])=>`<span class="a">${k.padEnd(8)}</span> ${v}`).join('\n')),
